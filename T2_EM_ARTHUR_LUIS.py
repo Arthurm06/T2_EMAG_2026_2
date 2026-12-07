@@ -427,47 +427,49 @@ def gerar_G3(pasta_saida: str, escolha: dict) -> str:
     _, L_fin, _, _, _ = calcular_fluxo_indutancia_energia(N_f, mu_f, g_vals)
     _, _, _, B_fin = calcular_relutancias_e_B(N_f, mu_f, g_vals)
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.5, 4.4))
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.5, 4.6))
 
     # Painel 1: L x g
-    ax1.plot(g_vals * 1e3, L_ini * 1e3, color="#d95f02", ls="--", lw=2.0,
+    ax1.plot(g_vals * 1e3, L_ini * 1e3, color="#d95f02", ls="--", lw=2.2,
              label="Inicial (Ferrite, N=200)")
-    ax1.plot(g_vals * 1e3, L_fin * 1e3, color="#1b9e77", lw=2.2,
+    ax1.plot(g_vals * 1e3, L_fin * 1e3, color="#1b9e77", lw=2.4,
              label=f"Final ({mat_f}, N={N_f})")
-    ax1.axhline(L_MIN_R1 * 1e3, color="#c00000", ls=":", lw=1.5, label="Limite R1 (50,0 mH)")
+    ax1.axhline(L_MIN_R1 * 1e3, color="#c00000", ls=":", lw=1.6, label="Limite R1 (50,0 mH)")
     ax1.scatter([g_nom_f * 1e3, (g_nom_f + DELTA_G) * 1e3],
                 [escolha["L_nom"] * 1e3, escolha["L_tol"] * 1e3],
-                color="#1b9e77", zorder=5, s=45)
-    ax1.set_title("Indutância L × entreferro g (Inicial vs. Final)")
-    ax1.set_xlabel("Entreferro g (mm)")
-    ax1.set_ylabel("Indutância L (mH)")
+                color="#1b9e77", zorder=5, s=50)
+    ax1.set_title("Indutância L × entreferro g (Inicial vs. Final)", fontsize=11)
+    ax1.set_xlabel("Entreferro g (mm)", fontsize=10.5)
+    ax1.set_ylabel("Indutância L (mH)", fontsize=10.5)
+    ax1.tick_params(labelsize=9.5)
     ax1.grid(True, alpha=0.35)
-    ax1.legend(fontsize=8, loc="upper right")
+    ax1.legend(fontsize=9.5, loc="upper right")
     ax1.xaxis.set_major_formatter(ticker.FuncFormatter(formatador_virgula))
     ax1.yaxis.set_major_formatter(ticker.FuncFormatter(formatador_virgula))
 
     # Painel 2: B x g
-    ax2.plot(g_vals * 1e3, B_ini, color="#d95f02", ls="--", lw=2.0,
+    ax2.plot(g_vals * 1e3, B_ini, color="#d95f02", ls="--", lw=2.2,
              label="Inicial (Ferrite, N=200)")
-    ax2.plot(g_vals * 1e3, B_fin, color="#1b9e77", lw=2.2,
+    ax2.plot(g_vals * 1e3, B_fin, color="#1b9e77", lw=2.4,
              label=f"Final ({mat_f}, N={N_f})")
-    ax2.axhline(FATOR_R2 * MATERIAIS["Ferrite"]["B_lim"], color="#d95f02", ls=":", lw=1.2,
+    ax2.axhline(FATOR_R2 * MATERIAIS["Ferrite"]["B_lim"], color="#d95f02", ls=":", lw=1.4,
                 label="R2 Ferrite (0,28 T)")
-    ax2.axhline(FATOR_R2 * MATERIAIS[mat_f]["B_lim"], color="#1b9e77", ls=":", lw=1.4,
+    ax2.axhline(FATOR_R2 * MATERIAIS[mat_f]["B_lim"], color="#1b9e77", ls=":", lw=1.6,
                 label=f"R2 {mat_f} (1,12 T)")
     ax2.scatter([g_nom_f * 1e3, (g_nom_f + DELTA_G) * 1e3],
                 [escolha["B_nom"], escolha["B_tol"]],
-                color="#1b9e77", zorder=5, s=45)
-    ax2.set_title("Densidade de fluxo B × entreferro g (Inicial vs. Final)")
-    ax2.set_xlabel("Entreferro g (mm)")
-    ax2.set_ylabel("Densidade de fluxo B (T)")
+                color="#1b9e77", zorder=5, s=50)
+    ax2.set_title("Densidade de fluxo B × entreferro g (Inicial vs. Final)", fontsize=11)
+    ax2.set_xlabel("Entreferro g (mm)", fontsize=10.5)
+    ax2.set_ylabel("Densidade de fluxo B (T)", fontsize=10.5)
+    ax2.tick_params(labelsize=9.5)
     ax2.grid(True, alpha=0.35)
-    ax2.legend(fontsize=7.5, loc="upper right")
+    ax2.legend(fontsize=9.0, loc="upper right")
     ax2.xaxis.set_major_formatter(ticker.FuncFormatter(formatador_virgula))
     ax2.yaxis.set_major_formatter(ticker.FuncFormatter(formatador_virgula))
 
     fig.suptitle("G3 – Comparação entre Configuração Inicial e Projeto Final",
-                 fontsize=11, fontweight="bold")
+                 fontsize=12, fontweight="bold")
     plt.tight_layout(rect=[0, 0, 1, 0.94])
     caminho = os.path.join(pasta_saida, "G3.png")
     plt.savefig(caminho, dpi=300)
@@ -526,9 +528,13 @@ def passo_6_decisao_projeto(pasta_saida: str, res_p4: dict) -> dict:
                     })
 
     print("\nPasso 6 (b) – Configurações válidas simultaneamente (nominal e tolerância):")
+    _, L_po_max, _, _, _ = calcular_fluxo_indutancia_energia(260, MATERIAIS["Pó de ferro"]["mu_r"], 0.05e-3)
     for mat, qtd in contagem_por_mat.items():
         if qtd == 0:
-            print(f"  {mat}: NENHUMA configuração válida.")
+            if mat == "Pó de ferro":
+                print(f"  {mat}: NENHUMA configuração válida (máx. L_nom = {fmt(L_po_max*1e3, 4)} mH em N=260, g=0,05 mm).")
+            else:
+                print(f"  {mat}: NENHUMA configuração válida.")
     print("  Material     | N   | g_nom(mm) | L_nom(mH) | B_nom(T) | L_tol(mH) | B_tol(T)")
     for c in validas:
         print(f"  {c['material']:12s} | {c['N']:3d} | {fmt(c['g_nom']*1e3, 2):>9s} | "
