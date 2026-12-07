@@ -243,13 +243,13 @@ def criar_estilos():
     }
 
 
-def fazer_tabela(dados, larguras, estilos):
+def fazer_tabela(dados, larguras, estilos, extra_styles=None):
     linhas = []
     for idx, row in enumerate(dados):
         st = estilos["TabelaCab"] if idx == 0 else estilos["TabelaCel"]
         linhas.append([Paragraph(str(c), st) for c in row])
     t = Table(linhas, colWidths=larguras, repeatRows=1)
-    t.setStyle(TableStyle([
+    base_style = [
         ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1f4e79")),
         ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#f2f6fa")]),
         ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#999999")),
@@ -258,7 +258,10 @@ def fazer_tabela(dados, larguras, estilos):
         ("RIGHTPADDING", (0, 0), (-1, -1), 5),
         ("TOPPADDING", (0, 0), (-1, -1), 4),
         ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
-    ]))
+    ]
+    if extra_styles:
+        base_style.extend(extra_styles)
+    t.setStyle(TableStyle(base_style))
     return t
 
 
@@ -393,7 +396,7 @@ def construir_pdf():
             ["Passo", "Resultado Principal", "Figura / Tabela"],
             ["Passo 1 – Modelagem física", "Dedução de R<sub>fe</sub>, R<sub>g</sub>, Φ, H<sub>fe</sub>, H<sub>g</sub>, L, W<sub>fe</sub> e W<sub>g</sub>.", "Eq. (1)–(6), Fig. 1"],
             ["Passo 2 – Previsões", "Tendências de Φ, B e L com g, N e μ<sub>r</sub> antes da simulação.", "Seção 2.2"],
-            ["Passo 3 – Implementação e validação", "Resíduos na ordem da precisão numérica (&lt; 10<sup>−15</sup>; 1,73×10<sup>−18</sup> J em W).", "Fig. 2, Tabela 3"],
+            ["Passo 3 – Implementação e validação", "Erros relativos na ordem de 10<sup>−13</sup> % ou menores (1,73×10<sup>−18</sup> J em W).", "Fig. 2, Tabela 3"],
             ["Passo 4 – Configuração inicial", "Nominal: L = 72,1200 mH, B = 0,4808 T (> 0,35 T, inválido). Com Δg: L = 41,9939 mH.", "Fig. 3 (G1), Tabela 4"],
             ["Passo 5 – Anomalia na montagem", "Para L = 42,0 mH, g<sub>eq</sub> = 0,2499 mm e B = 0,2800 T (69,62% de W no entreferro).", "Tabela 5"],
             ["Passo 6 – Decisão de projeto", "Aço-silício, N = 220 (+20 espiras), g<sub>nom</sub> = 0,05 mm; L<sub>tol</sub> = 50,6844 mH.", "Fig. 4 (G2), Fig. 5 (G3), Tab. 6"],
@@ -496,14 +499,21 @@ def construir_pdf():
         # 2.3 Passo 3
         story.append(Paragraph("2.3 Passo 3 – Implementação e validação", st["H2"]))
         story.append(Paragraph(
-            "O programa foi estruturado em Python com funções dedicadas por passo: "
-            "<b>(a)</b> <i>calcular_relutancias_e_B</i> retorna R<sub>fe</sub>, R<sub>g</sub>, "
-            "R<sub>total</sub> e B; <b>(b)</b> <i>calcular_fluxo_indutancia_energia</i> calcula "
-            "Φ, L, W, W<sub>fe</sub> e W<sub>g</sub>; e <b>(c)</b> <i>verificar_limites</i> avalia "
-            "R1 (L ≥ 50,0 mH), R2 (B ≤ 0,80·B<sub>lim</sub>) e a validade linear (B ≤ B<sub>lim</sub>). "
-            "Utilizou-se a biblioteca <b>NumPy</b> para operações vetoriais precisas sobre arranjos "
-            "de entreferro e constante π, e a biblioteca <b>Matplotlib</b> para gerar os gráficos "
-            "padronizados G1, G2 e G3 em alta resolução. A Figura 2 apresenta o fluxograma do algoritmo.",
+            "O programa foi estruturado em Python com funções dedicadas:",
+            st["Corpo"]
+        ))
+        story.append(Paragraph(
+            "<b>(a)</b> <i>calcular_relutancias_e_B</i> calcula R<sub>fe</sub>, R<sub>g</sub>, R<sub>total</sub> e B a partir das entradas do modelo;",
+            st["Corpo"]
+        ))
+        story.append(Paragraph(
+            "<b>(b)</b> <i>calcular_fluxo_indutancia_energia</i> calcula Φ, L, W, W<sub>fe</sub> e W<sub>g</sub>;",
+            st["Corpo"]
+        ))
+        story.append(Paragraph(
+            "<b>(c)</b> <i>verificar_limites</i> avalia R1 (L ≥ 50,0 mH), R2 (B ≤ 0,80·B<sub>lim</sub>) e a validade linear (B ≤ B<sub>lim</sub>). "
+            "Utilizou-se <b>NumPy</b> para operações vetoriais e constante π, e <b>Matplotlib</b> para gerar G1, G2 e G3. "
+            "A Figura 2 apresenta o fluxograma do algoritmo.",
             st["Corpo"]
         ))
 
@@ -515,15 +525,15 @@ def construir_pdf():
         story.append(Paragraph(
             "A validação numérica (Tabela 3) confrontou o modelo com a expressão analítica sem "
             "entreferro (g = 0, aço-silício, N = 200) e verificou a Lei de Ampère e a conservação "
-            "de energia (ferrite, g = 0,10 mm, N = 200). Os resíduos encontram-se na ordem da "
-            "precisão de ponto flutuante (≤ 10<sup>−14</sup> %).",
+            "de energia (ferrite, g = 0,10 mm, N = 200). Os erros relativos são da ordem de "
+            "10<sup>−13</sup> % ou menores, compatíveis com a precisão de ponto flutuante.",
             st["Corpo"]
         ))
 
         tab3 = [
             ["Caso de Validação", "Valor Calculado", "Valor de Referência", "Resíduo Absoluto", "Erro Relativo"],
-            ["g = 0 (Aço-silício, N=200)", "B = 0,628319 T", "μ<sub>0</sub>μ<sub>r</sub>NI/ℓ<sub>fe</sub> = 0,628319 T", "&lt; 10<sup>−15</sup> T", "&lt; 10<sup>−14</sup> %"],
-            ["Lei de Ampère (Ferrite, g=0,10 mm)", "H<sub>fe</sub>ℓ<sub>fe</sub>+H<sub>g</sub>g = 80,0000 A·esp", "NI = 80,0000 A·esp", "&lt; 10<sup>−15</sup> A·esp", "&lt; 10<sup>−14</sup> %"],
+            ["g = 0 (Aço-silício, N=200)", "B = 0,628319 T", "μ<sub>0</sub>μ<sub>r</sub>NI/ℓ<sub>fe</sub> = 0,628319 T", "&lt; 10<sup>−15</sup> T", "&lt; 10<sup>−13</sup> %"],
+            ["Lei de Ampère (Ferrite, g=0,10 mm)", "H<sub>fe</sub>ℓ<sub>fe</sub>+H<sub>g</sub>g = 80,0000 A·esp", "NI = 80,0000 A·esp", "&lt; 10<sup>−15</sup> A·esp", "&lt; 10<sup>−13</sup> %"],
             ["Energia Total (Ferrite, g=0,10 mm)", "W<sub>fe</sub>+W<sub>g</sub> = 5,7696 mJ", "½LI² = 5,7696 mJ", "1,73×10<sup>−18</sup> J", "3,01×10<sup>−14</sup> %"],
         ]
         story.append(KeepTogether([
@@ -586,10 +596,10 @@ def construir_pdf():
         ))
         story.append(Paragraph(
             "<b>(d)</b> Na condição nominal (g = 0,10 mm), o valor formal B = 0,4808 T ultrapassa o "
-            "limite linear da ferrite (0,35 T). Esses resultados (assim como Φ = 1,4424×10<sup>−4</sup> Wb "
-            "e L = 72,1200 mH decorrentes da mesma extrapolação) não representam operação real, pois "
-            "acima do limite ocorre saturação magnética: μ<sub>r</sub> cai drasticamente e a relação "
-            "B = μH deixa de ser linear.",
+            "limite linear da ferrite (0,35 T). Esses resultados (Φ = 1,4424×10<sup>−4</sup> Wb e "
+            "L = 72,1200 mH, assim como H<sub>fe</sub>, H<sub>g</sub>, W, W<sub>fe</sub> e W<sub>g</sub> "
+            "da Tabela 4) não representam operação real, pois acima do limite ocorre saturação magnética: "
+            "μ<sub>r</sub> cai drasticamente e a relação B = μH deixa de ser linear.",
             st["Corpo"]
         ))
 
@@ -662,8 +672,8 @@ def construir_pdf():
 
         tab6 = [
             ["Material", "N", "g<sub>nom</sub> (mm)", "L<sub>nom</sub> (mH)", "B<sub>nom</sub> (T)", "L<sub>tol</sub> (mH)", "B<sub>tol</sub> (T)"],
-            ["Ferrite", "—", "—", "Nenhuma válida", "Viola R2 (&gt; 0,28 T)", "ou viola R1", "(&lt; 50 mH)"],
-            ["Pó de ferro", "—", "—", "Nenhuma válida", "Máx. 12,9363 mH", "(N=260, g=0,05)", "(&lt; 50 mH)"],
+            ["Ferrite", "—", "—", "Nenhuma válida: viola R2 (B &gt; 0,28 T) ou R1 (L &lt; 50 mH).", "", "", ""],
+            ["Pó de ferro", "—", "—", "Nenhuma válida: L máx. = 12,9363 mH (N = 260, g = 0,05 mm) &lt; 50 mH.", "", "", ""],
             ["Aço-silício", "220", "0,05", "86,8875", "0,5266", "50,6844", "0,3072"],
             ["Aço-silício", "240", "0,05", "103,4033", "0,5745", "60,3186", "0,3351"],
             ["Aço-silício", "240", "0,10", "83,5180", "0,4640", "52,9627", "0,2942"],
@@ -673,7 +683,12 @@ def construir_pdf():
         ]
         story.append(KeepTogether([
             Paragraph("Tabela 6 – Única tabela de configurações válidas e registro dos materiais sem solução.", st["Legenda"]),
-            fazer_tabela(tab6, [W_UTIL*0.18, W_UTIL*0.09, W_UTIL*0.13, W_UTIL*0.15, W_UTIL*0.15, W_UTIL*0.15, W_UTIL*0.15], st),
+            fazer_tabela(
+                tab6,
+                [W_UTIL*0.18, W_UTIL*0.09, W_UTIL*0.13, W_UTIL*0.15, W_UTIL*0.15, W_UTIL*0.15, W_UTIL*0.15],
+                st,
+                extra_styles=[("SPAN", (3, 1), (6, 1)), ("SPAN", (3, 2), (6, 2))]
+            ),
             Spacer(1, 0.20 * cm)
         ]))
 
@@ -734,7 +749,7 @@ def construir_pdf():
             "critérios didáticos (não substituem curvas B–H reais) e, para B &gt; 0,35 T na ferrite "
             "nominal, o modelo superestima Φ, L e B por ignorar a saturação; (2) <i>folga "
             "equivalente</i> — estimar g<sub>eq</sub> = 0,2499 mm (μ<sub>r</sub> constante) compara "
-            "42,0 mH com L<sub>nom</sub> = 72,1200 mH* já extrapolado acima de 0,35 T, o que "
+            "42,0 mH com L<sub>nom</sub> = 72,1200 mH* (*valor extrapolado fora da validade linear, acima de 0,35 T), o que "
             "enfraquece a hipótese da folga isolada; e (3) <i>transformador real em CA</i> — a "
             "análise magnetostática em CC não contempla perdas por histerese e correntes parasitas, "
             "fluxo de dispersão, espraiamento, tensão induzida ou corrente de magnetização não "
@@ -749,7 +764,7 @@ def construir_pdf():
         story.append(Paragraph(
             "O estudo magnetostático permitiu modelar, validar e selecionar o núcleo do "
             "transformador de isolamento para os requisitos propostos. A validação numérica "
-            "apresentou resíduos na ordem da precisão de máquina (≤ 10<sup>−14</sup> %). "
+            "apresentou erros relativos da ordem de 10<sup>−13</sup> % ou menores. "
             "A configuração inicial de ferrite (N = 200, g = 0,10 mm) mostrou-se inviável por "
             "operar fora da validade linear na condição nominal (B = 0,4808 T* &gt; 0,35 T) e "
             "violar R1 com tolerância (L = 41,9939 mH &lt; 50,0 mH). No Passo 5, L = 42,0 mH "

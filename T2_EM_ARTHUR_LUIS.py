@@ -19,7 +19,7 @@ Modo de execução:
 
 Ao ser executado do início ao fim sem intervenção, o script imprime os
 resultados numéricos identificados como "Passo N (item)" e gera os gráficos
-G1.png, G2.png e G3.png no diretório de trabalho.
+G1.png, G2.png e G3.png no mesmo diretório do script.
 ===============================================================================
 """
 
@@ -28,7 +28,7 @@ import numpy as np              # Operações matemáticas e vetores para curvas
 import matplotlib.pyplot as plt # Plotagem dos gráficos obrigatórios G1, G2 e G3
 import matplotlib.ticker as ticker
 
-# Configuração global do matplotlib para usar vírgula como separador decimal
+# Desativa locale do sistema; a vírgula nos eixos é aplicada por formatador_virgula
 plt.rcParams["axes.formatter.use_locale"] = False
 plt.rcParams["font.family"] = "DejaVu Sans"
 plt.rcParams["font.size"] = 10
@@ -57,6 +57,11 @@ MATERIAIS = {
 def fmt(valor: float, casas: int = 4) -> str:
     """Formata número float com vírgula decimal para exibição padronizada."""
     return f"{valor:.{casas}f}".replace(".", ",")
+
+
+def fmt_sci(valor: float, casas: int = 4) -> str:
+    """Formata número em notação científica com vírgula decimal."""
+    return f"{valor:.{casas}e}".replace(".", ",")
 
 
 def formatador_virgula(x, pos):
@@ -159,14 +164,14 @@ def passo_3_validacao() -> dict:
 
     print("Passo 3 (a-c) – Tabela de validação e resíduos:")
     print(f"  1) Caso g = 0 (Aço-silício, N=200): B_func = {fmt(B_num, 6)} T | "
-          f"B_ref = {fmt(B_analitico, 6)} T | Resíduo = {residuo_B:.2e} T | "
-          f"Erro rel. = {erro_rel_B:.2e} %")
+          f"B_ref = {fmt(B_analitico, 6)} T | Resíduo = {fmt_sci(residuo_B, 2)} T | "
+          f"Erro rel. = {fmt_sci(erro_rel_B, 2)} %")
     print(f"  2) Lei de Ampère (Ferrite, g=0,10 mm): Hfe*lfe + Hg*g = {fmt(NI_calc, 6)} A·esp | "
-          f"N*I = {fmt(NI_esp, 6)} A·esp | Resíduo = {residuo_NI:.2e} A·esp | "
-          f"Erro rel. = {erro_rel_NI:.2e} %")
+          f"N*I = {fmt(NI_esp, 6)} A·esp | Resíduo = {fmt_sci(residuo_NI, 2)} A·esp | "
+          f"Erro rel. = {fmt_sci(erro_rel_NI, 2)} %")
     print(f"  3) Conservação de energia (Ferrite, g=0,10 mm): W = {fmt(W_tot*1e3, 6)} mJ | "
-          f"Wfe + Wg = {fmt(W_soma*1e3, 6)} mJ | Resíduo = {residuo_W:.2e} J | "
-          f"Erro rel. = {erro_rel_W:.2e} %")
+          f"Wfe + Wg = {fmt(W_soma*1e3, 6)} mJ | Resíduo = {fmt_sci(residuo_W, 2)} J | "
+          f"Erro rel. = {fmt_sci(erro_rel_W, 2)} %")
 
     return {
         "B_num": B_num, "B_analitico": B_analitico,
@@ -261,8 +266,8 @@ def passo_4_configuracao_inicial(pasta_saida: str) -> dict:
     W_g_vol = w_g * vol_g
 
     print("Passo 4 (a) – Condição nominal (g = 0,10 mm):")
-    print(f"  R_fe = {R_fe:.4e} H^-1 | R_g = {R_g:.4e} H^-1 | R_total = {R_tot:.4e} H^-1")
-    print(f"  Phi = {phi:.4e} Wb | B = {fmt(B, 4)} T | L = {fmt(L*1e3, 4)} mH")
+    print(f"  R_fe = {fmt_sci(R_fe, 4)} H^-1 | R_g = {fmt_sci(R_g, 4)} H^-1 | R_total = {fmt_sci(R_tot, 4)} H^-1")
+    print(f"  Phi = {fmt_sci(phi, 4)} Wb | B = {fmt(B, 4)} T | L = {fmt(L*1e3, 4)} mH")
     print(f"  H_fe = {fmt(H_fe, 4)} A/m | H_g = {fmt(H_g, 4)} A/m")
     print(f"  W = {fmt(W*1e3, 4)} mJ | W_fe = {fmt(W_fe*1e3, 4)} mJ ({fmt(W_fe/W*100, 2)}%) | "
           f"W_g = {fmt(W_g*1e3, 4)} mJ ({fmt(W_g/W*100, 2)}%)")
@@ -280,8 +285,8 @@ def passo_4_configuracao_inicial(pasta_saida: str) -> dict:
     phi_t, L_t, W_t, W_fe_t, W_g_t = calcular_fluxo_indutancia_energia(N_INICIAL, mu_fer, g_tol)
 
     print("Passo 4 (c) – Condição com tolerância (g = 0,25 mm):")
-    print(f"  R_fe = {R_fe_t:.4e} H^-1 | R_g = {R_g_t:.4e} H^-1 | R_total = {R_tot_t:.4e} H^-1")
-    print(f"  Phi = {phi_t:.4e} Wb | B = {fmt(B_t, 5)} T | L = {fmt(L_t*1e3, 4)} mH")
+    print(f"  R_fe = {fmt_sci(R_fe_t, 4)} H^-1 | R_g = {fmt_sci(R_g_t, 4)} H^-1 | R_total = {fmt_sci(R_tot_t, 4)} H^-1")
+    print(f"  Phi = {fmt_sci(phi_t, 4)} Wb | B = {fmt(B_t, 5)} T | L = {fmt(L_t*1e3, 4)} mH")
     print(f"  W = {fmt(W_t*1e3, 4)} mJ | W_fe = {fmt(W_fe_t*1e3, 4)} mJ ({fmt(W_fe_t/W_t*100, 2)}%) | "
           f"W_g = {fmt(W_g_t*1e3, 4)} mJ ({fmt(W_g_t/W_t*100, 2)}%)")
 
@@ -367,8 +372,6 @@ def gerar_G2(pasta_saida: str) -> str:
     g_nom_vals = np.linspace(0.05e-3, 0.25e-3, 150)
     g_tol_vals = g_nom_vals + DELTA_G
 
-    cores = {"Ferrite": "#1f4e79", "Aço-silício": "#2e75b6", "Pó de ferro": "#bf5700"}
-    estilos = {"Ferrite": "-", "Aço-silício": "-", "Pó de ferro": "-"}
     cores_mat = {"Ferrite": "#d95f02", "Aço-silício": "#1b9e77", "Pó de ferro": "#7570b3"}
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.5, 4.4))
@@ -486,11 +489,12 @@ def passo_6_decisao_projeto(pasta_saida: str, res_p4: dict) -> dict:
     # (a) Verificação R1 e R2 na configuração inicial
     nom = res_p4["nominal"]
     tol = res_p4["tolerancia"]
+    status = lambda ok: "PASSA" if ok else "FALHA"
     print("Passo 6 (a) – Verificação na configuração inicial (Ferrite, N=200):")
-    print(f"  Nominal (g=0,10 mm): L={fmt(nom['L']*1e3, 4)} mH (R1={nom['lim']['R1']}) | "
-          f"B={fmt(nom['B'], 4)} T (R2={nom['lim']['R2']}, linear={nom['lim']['linear']})")
-    print(f"  Tolerância (g=0,25 mm): L={fmt(tol['L']*1e3, 4)} mH (R1={tol['lim']['R1']}) | "
-          f"B={fmt(tol['B'], 5)} T (R2={tol['lim']['R2']}, linear={tol['lim']['linear']})")
+    print(f"  Nominal (g=0,10 mm): L={fmt(nom['L']*1e3, 4)}* mH (R1={status(nom['lim']['R1'])} só formalmente*) | "
+          f"B={fmt(nom['B'], 4)}* T (R2={status(nom['lim']['R2'])}, linear={status(nom['lim']['linear'])})")
+    print(f"  Tolerância (g=0,25 mm): L={fmt(tol['L']*1e3, 4)} mH (R1={status(tol['lim']['R1'])}) | "
+          f"B={fmt(tol['B'], 5)} T (R2={status(tol['lim']['R2'])}, linear={status(tol['lim']['linear'])})")
 
     # (b) Varredura com laços simples
     lista_N = list(range(120, 261, 20))
